@@ -11,7 +11,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
 /**
- * Handles exceptions thrown from ANY controller in one place.
+ * Handles exceptions thrown from the HTML (Thymeleaf) controllers in one place.
+ * The JSON API (@RestController classes) is handled first by RestExceptionHandler.
  */
 @ControllerAdvice
 public class GlobalExceptionHandler {

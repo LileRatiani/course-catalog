@@ -10,6 +10,7 @@ import com.example.course_catalog.entity.Student;
 import com.example.course_catalog.service.CourseService;
 import com.example.course_catalog.service.InstructorService;
 import com.example.course_catalog.service.StudentService;
+import com.example.course_catalog.service.UserService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,13 +28,29 @@ public class DataSeeder {
     private final InstructorService instructorService;
     private final StudentService studentService;
     private final CourseService courseService;
+    private final UserService userService;
 
     public DataSeeder(InstructorService instructorService,
                       StudentService studentService,
-                      CourseService courseService) {
+                      CourseService courseService,
+                      UserService userService) {
         this.instructorService = instructorService;
         this.studentService = studentService;
         this.courseService = courseService;
+        this.userService = userService;
+    }
+
+    // Separate from the sample data: databases created before login existed have courses but no users
+    @Bean
+    public CommandLineRunner seedUsers() {
+        return args -> {
+            if (userService.hasAnyUsers()) {
+                return;
+            }
+            userService.create("admin", "admin123", "ADMIN");
+            userService.create("user", "user123", "USER");
+            System.out.println("DataSeeder: created login accounts admin/admin123 and user/user123.");
+        };
     }
 
     // @Bean: Spring calls this method once and registers the returned object as a bean.
