@@ -3,6 +3,7 @@ package com.example.course_catalog.controller;
 import com.example.course_catalog.dto.InstructorForm;
 import com.example.course_catalog.entity.Instructor;
 import com.example.course_catalog.exception.BusinessRuleException;
+import com.example.course_catalog.i18n.Messages;
 import com.example.course_catalog.service.InstructorService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -20,10 +21,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class InstructorController {
 
     private final InstructorService instructorService;
+    private final Messages messages;
 
     // Constructor injection: the service is passed in by Spring
-    public InstructorController(InstructorService instructorService) {
+    public InstructorController(InstructorService instructorService, Messages messages) {
         this.instructorService = instructorService;
+        this.messages = messages;
     }
 
     // GET /instructors -> list page
@@ -62,7 +65,7 @@ public class InstructorController {
         try {
             saved = instructorService.create(form);
         } catch (BusinessRuleException e) {
-            bindingResult.rejectValue(e.getField(), "duplicate", e.getMessage());
+            bindingResult.rejectValue(e.getField(), "duplicate", messages.get(e));
             return "instructors/form";
         }
         // 3) Success -> redirect (Post/Redirect/Get), message survives the redirect via flash attribute
@@ -93,7 +96,7 @@ public class InstructorController {
         try {
             instructorService.update(id, form);
         } catch (BusinessRuleException e) {
-            bindingResult.rejectValue(e.getField(), "duplicate", e.getMessage());
+            bindingResult.rejectValue(e.getField(), "duplicate", messages.get(e));
             model.addAttribute("instructorId", id);
             return "instructors/form";
         }
@@ -108,7 +111,7 @@ public class InstructorController {
             instructorService.delete(id);
         } catch (BusinessRuleException e) {
             // e.g. "Cannot delete: they still teach 2 course(s)"
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", messages.get(e));
             return "redirect:/instructors/" + id;
         }
         redirectAttributes.addFlashAttribute("successMessage", "Instructor was deleted.");

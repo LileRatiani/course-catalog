@@ -11,15 +11,15 @@ import jakarta.validation.constraints.Size;
 public class RegisterRequest {
 
     @Schema(example = "john")
-    @NotBlank(message = "Username is required")
-    @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
-    @Pattern(regexp = "[A-Za-z0-9._-]+", message = "Username may only contain letters, digits, '.', '_' and '-'")
+    @NotBlank(message = "{validation.username.required}")
+    @Size(min = 3, max = 50, message = "{validation.username.size}")
+    @Pattern(regexp = "[A-Za-z0-9._-]+", message = "{validation.username.pattern}")
     private String username;
 
     // BCrypt only uses the first 72 bytes of a password
     @Schema(example = "secret123")
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 72, message = "Password must be between 6 and 72 characters")
+    @NotBlank(message = "{validation.password.required}")
+    @Size(min = 6, max = 72, message = "{validation.password.size}")
     private String password;
 
     public RegisterRequest() {

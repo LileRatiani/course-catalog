@@ -8,6 +8,8 @@ import com.example.course_catalog.entity.Student;
 import com.example.course_catalog.exception.BusinessRuleException;
 import com.example.course_catalog.exception.NotFoundException;
 import com.example.course_catalog.repository.CourseRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -20,6 +22,8 @@ import java.util.List;
 
 @Service
 public class CourseService {
+
+    private static final Logger log = LoggerFactory.getLogger(CourseService.class);
 
     private final CourseRepository courseRepository;
     private final InstructorService instructorService;
@@ -46,13 +50,15 @@ public class CourseService {
     @Transactional(readOnly = true)
     public Page<Course> search(String title, Level level, Pageable pageable) {
         String searchText = (title == null) ? "" : title.trim();
+        log.debug("Course search: text='{}', level={}, page={}, size={}, sort={}",
+                searchText, level, pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort());
         return courseRepository.search(searchText, level, pageable);
     }
 
     @Transactional(readOnly = true)
     public Course findById(Long id) {
         return courseRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Course with id " + id + " was not found"));
+                .orElseThrow(() -> new NotFoundException("error.course.notFound", id));
     }
 
     /**
@@ -78,7 +84,7 @@ public class CourseService {
     public Resource loadSyllabus(Long courseId) {
         Course course = findById(courseId);
         if (course.getSyllabusFileName() == null) {
-            throw new NotFoundException("This course has no syllabus");
+            throw new NotFoundException("error.course.noSyllabus");
         }
         return fileStorageService.load(course.getSyllabusFileName());
     }
@@ -93,7 +99,10 @@ public class CourseService {
             // 1) save the file on disk, 2) remember its name in the entity
             course.setSyllabusFileName(fileStorageService.store(syllabus));
         }
-        return courseRepository.save(course); // INSERT (createdAt is set by @PrePersist)
+        Course saved = courseRepository.save(course); // INSERT (createdAt is set by @PrePersist)
+        log.info("Course created: id={}, title='{}', instructorId={}",
+                saved.getId(), saved.getTitle(), saved.getInstructor().getId());
+        return saved;
     }
 
     @Transactional
@@ -107,6 +116,7 @@ public class CourseService {
             fileStorageService.delete(oldFileName);
         }
         // No upload -> the existing syllabus is kept.
+        log.info("Course updated: id={}", id);
         return course; // dirty checking -> UPDATE at commit
     }
 
@@ -118,6 +128,7 @@ public class CourseService {
         // automatically deletes its rows from course_student first.
         courseRepository.delete(course);
         fileStorageService.delete(fileName);
+        log.info("Course deleted: id={}", id);
     }
 
     @Transactional
@@ -125,9 +136,10 @@ public class CourseService {
         Course course = findById(courseId);
         Student student = studentService.findById(studentId);
         if (course.getStudents().contains(student)) {
-            throw new BusinessRuleException(student.getFullName() + " is already enrolled in this course");
+            throw new BusinessRuleException("error.enrollment.alreadyEnrolled", student.getFullName());
         }
         course.addStudent(student); // INSERT INTO course_student at commit
+        log.info("Student enrolled: courseId={}, studentId={}", courseId, studentId);
     }
 
     @Transactional
@@ -135,9 +147,10 @@ public class CourseService {
         Course course = findById(courseId);
         Student student = studentService.findById(studentId);
         if (!course.getStudents().contains(student)) {
-            throw new BusinessRuleException(student.getFullName() + " is not enrolled in this course");
+            throw new BusinessRuleException("error.enrollment.notEnrolled", student.getFullName());
         }
         course.removeStudent(student); // DELETE FROM course_student at commit
+        log.info("Student unenrolled: courseId={}, studentId={}", courseId, studentId);
     }
 
     // ---------- Helpers ----------

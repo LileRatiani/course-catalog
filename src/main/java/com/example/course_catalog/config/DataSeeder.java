@@ -11,6 +11,8 @@ import com.example.course_catalog.service.CourseService;
 import com.example.course_catalog.service.InstructorService;
 import com.example.course_catalog.service.StudentService;
 import com.example.course_catalog.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +26,8 @@ import java.util.List;
  */
 @Configuration
 public class DataSeeder {
+
+    private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
     private final InstructorService instructorService;
     private final StudentService studentService;
@@ -49,7 +53,7 @@ public class DataSeeder {
             }
             userService.create("admin", "admin123", "ADMIN");
             userService.create("user", "user123", "USER");
-            System.out.println("DataSeeder: created login accounts admin/admin123 and user/user123.");
+            log.info("DataSeeder: created the default login accounts 'admin' and 'user'");
         };
     }
 
@@ -59,10 +63,10 @@ public class DataSeeder {
     public CommandLineRunner seedSampleData() {
         return args -> {
             if (!instructorService.findAll().isEmpty()) {
-                System.out.println("DataSeeder: database already has data, skipping.");
+                log.info("DataSeeder: database already has data, skipping sample data");
                 return;
             }
-            System.out.println("DataSeeder: empty database, inserting sample data...");
+            log.info("DataSeeder: empty database, inserting sample data...");
 
             Instructor nino = instructorService.create(instructor("Nino", "Beridze", "nino.beridze@example.com",
                     "Backend developer with 10 years of Java experience."));
@@ -106,7 +110,7 @@ public class DataSeeder {
                 courseService.enroll(courses.get(e[0]).getId(), students.get(e[1]).getId());
             }
 
-            System.out.println("DataSeeder: inserted 3 instructors, 5 students, 12 courses.");
+            log.info("DataSeeder: inserted 3 instructors, 5 students, 12 courses");
         };
     }
 

@@ -19,28 +19,29 @@ import java.math.BigDecimal;
  */
 public class CourseForm {
 
-    @NotBlank(message = "Title is required")
-    @Size(min = 3, max = 100, message = "Title must be between 3 and 100 characters")
+    // {key} -> text from messages*.properties in the language of the request
+    @NotBlank(message = "{validation.title.required}")
+    @Size(min = 3, max = 100, message = "{validation.title.size}")
     private String title;
 
-    @Size(max = 2000, message = "Description must be at most 2000 characters")
+    @Size(max = 2000, message = "{validation.description.size}")
     private String description;
 
-    @NotNull(message = "Please choose a level")
+    @NotNull(message = "{validation.level.required}")
     private Level level;
 
-    @NotNull(message = "Price is required")
-    @DecimalMin(value = "0.00", message = "Price cannot be negative")
-    @Digits(integer = 8, fraction = 2, message = "Price can have at most 2 decimal places")
+    @NotNull(message = "{validation.price.required}")
+    @DecimalMin(value = "0.00", message = "{validation.price.negative}")
+    @Digits(integer = 8, fraction = 2, message = "{validation.price.digits}")
     private BigDecimal price;
 
-    @NotNull(message = "Duration is required")
-    @Min(value = 1, message = "Duration must be at least 1 hour")
-    @Max(value = 1000, message = "Duration must be at most 1000 hours")
+    @NotNull(message = "{validation.duration.required}")
+    @Min(value = 1, message = "{validation.duration.min}")
+    @Max(value = 1000, message = "{validation.duration.max}")
     private Integer durationHours;
 
     // The form sends only the instructor's ID (selected from a dropdown)
-    @NotNull(message = "Please choose an instructor")
+    @NotNull(message = "{validation.instructor.required}")
     private Long instructorId;
 
     public CourseForm() {

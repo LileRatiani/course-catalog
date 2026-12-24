@@ -3,6 +3,7 @@ package com.example.course_catalog.controller;
 import com.example.course_catalog.dto.StudentForm;
 import com.example.course_catalog.entity.Student;
 import com.example.course_catalog.exception.BusinessRuleException;
+import com.example.course_catalog.i18n.Messages;
 import com.example.course_catalog.service.StudentService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -20,9 +21,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class StudentController {
 
     private final StudentService studentService;
+    private final Messages messages;
 
-    public StudentController(StudentService studentService) {
+    public StudentController(StudentService studentService, Messages messages) {
         this.studentService = studentService;
+        this.messages = messages;
     }
 
     // GET /students
@@ -59,7 +62,7 @@ public class StudentController {
         try {
             saved = studentService.create(form);
         } catch (BusinessRuleException e) {
-            bindingResult.rejectValue(e.getField(), "duplicate", e.getMessage());
+            bindingResult.rejectValue(e.getField(), "duplicate", messages.get(e));
             return "students/form";
         }
         redirectAttributes.addFlashAttribute("successMessage", "Student " + saved.getFullName() + " was created.");
@@ -88,7 +91,7 @@ public class StudentController {
         try {
             studentService.update(id, form);
         } catch (BusinessRuleException e) {
-            bindingResult.rejectValue(e.getField(), "duplicate", e.getMessage());
+            bindingResult.rejectValue(e.getField(), "duplicate", messages.get(e));
             model.addAttribute("studentId", id);
             return "students/form";
         }

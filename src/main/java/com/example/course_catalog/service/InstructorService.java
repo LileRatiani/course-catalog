@@ -7,6 +7,8 @@ import com.example.course_catalog.exception.BusinessRuleException;
 import com.example.course_catalog.exception.NotFoundException;
 import com.example.course_catalog.repository.CourseRepository;
 import com.example.course_catalog.repository.InstructorRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +16,8 @@ import java.util.List;
 
 @Service
 public class InstructorService {
+
+    private static final Logger log = LoggerFactory.getLogger(InstructorService.class);
 
     private final InstructorRepository instructorRepository;
     private final CourseRepository courseRepository;
@@ -36,7 +40,7 @@ public class InstructorService {
     @Transactional(readOnly = true)
     public Instructor findById(Long id) {
         return instructorRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Instructor with id " + id + " was not found"));
+                .orElseThrow(() -> new NotFoundException("error.instructor.notFound", id));
     }
 
     @Transactional(readOnly = true)
@@ -51,11 +55,13 @@ public class InstructorService {
     public Instructor create(InstructorForm form) {
         String email = normalizeEmail(form.getEmail());
         if (instructorRepository.existsByEmail(email)) {
-            throw new BusinessRuleException("email", "This email is already used by another instructor");
+            throw BusinessRuleException.onField("email", "error.instructor.emailTaken");
         }
         Instructor instructor = new Instructor();
         copyFormToEntity(form, instructor);
-        return instructorRepository.save(instructor); // INSERT
+        Instructor saved = instructorRepository.save(instructor); // INSERT
+        log.info("Instructor created: id={}", saved.getId());
+        return saved;
     }
 
     @Transactional
@@ -63,9 +69,10 @@ public class InstructorService {
         Instructor instructor = findById(id);
         String email = normalizeEmail(form.getEmail());
         if (instructorRepository.existsByEmailAndIdNot(email, id)) {
-            throw new BusinessRuleException("email", "This email is already used by another instructor");
+            throw BusinessRuleException.onField("email", "error.instructor.emailTaken");
         }
         copyFormToEntity(form, instructor);
+        log.info("Instructor updated: id={}", id);
         // No save() needed: "instructor" was loaded inside this transaction, so
         // Hibernate tracks it ("dirty checking") and runs the UPDATE automatically
         // when the transaction commits at the end of this method.
@@ -77,10 +84,10 @@ public class InstructorService {
         Instructor instructor = findById(id);
         long courseCount = courseRepository.countByInstructorId(id);
         if (courseCount > 0) {
-            throw new BusinessRuleException("Cannot delete " + instructor.getFullName()
-                    + ": they still teach " + courseCount + " course(s). Reassign or delete those courses first.");
+            throw new BusinessRuleException("error.instructor.hasCourses", instructor.getFullName(), courseCount);
         }
         instructorRepository.delete(instructor); // DELETE
+        log.info("Instructor deleted: id={}", id);
     }
 
     // ---------- Helpers ----------

@@ -11,20 +11,21 @@ import jakarta.validation.constraints.Size;
  */
 public class InstructorForm {
 
-    @NotBlank(message = "First name is required")
-    @Size(max = 50, message = "First name must be at most 50 characters")
+    // {key} -> text from messages*.properties in the language of the request
+    @NotBlank(message = "{validation.firstName.required}")
+    @Size(max = 50, message = "{validation.firstName.size}")
     private String firstName;
 
-    @NotBlank(message = "Last name is required")
-    @Size(max = 50, message = "Last name must be at most 50 characters")
+    @NotBlank(message = "{validation.lastName.required}")
+    @Size(max = 50, message = "{validation.lastName.size}")
     private String lastName;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Please enter a valid email address")
-    @Size(max = 100, message = "Email must be at most 100 characters")
+    @NotBlank(message = "{validation.email.required}")
+    @Email(message = "{validation.email.invalid}")
+    @Size(max = 100, message = "{validation.email.size}")
     private String email;
 
-    @Size(max = 1000, message = "Bio must be at most 1000 characters")
+    @Size(max = 1000, message = "{validation.bio.size}")
     private String bio;
 
     public InstructorForm() {

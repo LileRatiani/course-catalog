@@ -1,14 +1,19 @@
 package com.example.course_catalog.config;
 
+import com.example.course_catalog.security.RequestLoggingFilter;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationEventPublisher;
+import org.springframework.security.authorization.SpringAuthorizationEventPublisher;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.ExceptionTranslationFilter;
 
 /**
  * Replaces Spring Boot's default security (login form + generated password) with our own rules.
@@ -59,9 +64,18 @@ public class SecurityConfig {
                 .logout(Customizer.withDefaults())
 
                 // The H2 console is shown inside <frame>s from the same origin
-                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+
+                // Logs each API request after login was checked, so the username is known
+                .addFilterBefore(new RequestLoggingFilter(), ExceptionTranslationFilter.class);
 
         return http.build();
+    }
+
+    // Publishes "access denied" events so SecurityEventLogger can log them
+    @Bean
+    public AuthorizationEventPublisher authorizationEventPublisher(ApplicationEventPublisher publisher) {
+        return new SpringAuthorizationEventPublisher(publisher);
     }
 
     // Used to hash passwords when users are created and to check them at login

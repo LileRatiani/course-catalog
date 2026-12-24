@@ -3,8 +3,10 @@ package com.example.course_catalog.controller;
 import com.example.course_catalog.config.OpenApiConfig;
 import com.example.course_catalog.dto.CourseResponse;
 import com.example.course_catalog.dto.StudentForm;
+import com.example.course_catalog.dto.MessageResponse;
 import com.example.course_catalog.dto.StudentResponse;
 import com.example.course_catalog.entity.Student;
+import com.example.course_catalog.i18n.Messages;
 import com.example.course_catalog.service.StudentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -34,9 +36,11 @@ import java.util.List;
 public class StudentRestController {
 
     private final StudentService studentService;
+    private final Messages messages;
 
-    public StudentRestController(StudentService studentService) {
+    public StudentRestController(StudentService studentService, Messages messages) {
         this.studentService = studentService;
+        this.messages = messages;
     }
 
     // GET /api/students
@@ -81,13 +85,13 @@ public class StudentRestController {
         return StudentResponse.from(studentService.update(id, form));
     }
 
-    // DELETE /api/students/4 -> 204 No Content (also removes their enrollments)
+    // DELETE /api/students/4 -> 200 + translated confirmation (also removes their enrollments)
     @Operation(summary = "Delete a student",
             description = "Also removes the student from all courses. 404 if not found.",
             security = @SecurityRequirement(name = OpenApiConfig.BASIC_AUTH))
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public MessageResponse delete(@PathVariable Long id) {
         studentService.delete(id);
-        return ResponseEntity.noContent().build();
+        return new MessageResponse(messages.get("status.student.deleted", id));
     }
 }

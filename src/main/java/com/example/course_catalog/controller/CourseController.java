@@ -4,6 +4,7 @@ import com.example.course_catalog.dto.CourseForm;
 import com.example.course_catalog.entity.Course;
 import com.example.course_catalog.entity.Level;
 import com.example.course_catalog.exception.BusinessRuleException;
+import com.example.course_catalog.i18n.Messages;
 import com.example.course_catalog.service.CourseService;
 import com.example.course_catalog.service.InstructorService;
 import jakarta.validation.Valid;
@@ -56,10 +57,12 @@ public class CourseController {
 
     private final CourseService courseService;
     private final InstructorService instructorService;
+    private final Messages messages;
 
-    public CourseController(CourseService courseService, InstructorService instructorService) {
+    public CourseController(CourseService courseService, InstructorService instructorService, Messages messages) {
         this.courseService = courseService;
         this.instructorService = instructorService;
+        this.messages = messages;
     }
 
     // =====================================================================
@@ -178,7 +181,7 @@ public class CourseController {
             courseService.enroll(id, studentId);
             redirectAttributes.addFlashAttribute("successMessage", "Student was enrolled.");
         } catch (BusinessRuleException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", messages.get(e));
         }
         return "redirect:/courses/" + id;
     }
@@ -191,7 +194,7 @@ public class CourseController {
             courseService.unenroll(id, studentId);
             redirectAttributes.addFlashAttribute("successMessage", "Student was removed from the course.");
         } catch (BusinessRuleException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", messages.get(e));
         }
         return "redirect:/courses/" + id;
     }
@@ -228,11 +231,11 @@ public class CourseController {
     private void addBusinessError(BusinessRuleException e, BindingResult bindingResult, Model model) {
         if ("syllabus".equals(e.getField())) {
             // the file is not part of CourseForm, so it gets its own model attribute
-            model.addAttribute("syllabusError", e.getMessage());
+            model.addAttribute("syllabusError", messages.get(e));
         } else if (e.getField() != null) {
-            bindingResult.rejectValue(e.getField(), "business", e.getMessage());
+            bindingResult.rejectValue(e.getField(), "business", messages.get(e));
         } else {
-            bindingResult.reject("business", e.getMessage()); // general (global) form error
+            bindingResult.reject("business", messages.get(e)); // general (global) form error
         }
     }
 

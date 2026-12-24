@@ -7,17 +7,22 @@ package com.example.course_catalog.exception;
  * "field" is optional: if set, the controller can show the message
  * next to that form field (e.g. under the email input).
  */
-public class BusinessRuleException extends RuntimeException {
+public class BusinessRuleException extends LocalizedException {
 
     private final String field;
 
-    public BusinessRuleException(String message) {
-        this(null, message);
+    public BusinessRuleException(String messageKey, Object... args) {
+        this(null, messageKey, args);
     }
 
-    public BusinessRuleException(String field, String message) {
-        super(message);
+    private BusinessRuleException(String field, String messageKey, Object... args) {
+        super(messageKey, args);
         this.field = field;
+    }
+
+    // e.g. BusinessRuleException.onField("email", "error.student.emailTaken")
+    public static BusinessRuleException onField(String field, String messageKey, Object... args) {
+        return new BusinessRuleException(field, messageKey, args);
     }
 
     public String getField() {

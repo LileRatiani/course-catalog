@@ -4,9 +4,11 @@ import com.example.course_catalog.config.OpenApiConfig;
 import com.example.course_catalog.dto.ApiError;
 import com.example.course_catalog.dto.CourseForm;
 import com.example.course_catalog.dto.CourseResponse;
+import com.example.course_catalog.dto.MessageResponse;
 import com.example.course_catalog.dto.PageResponse;
 import com.example.course_catalog.entity.Course;
 import com.example.course_catalog.entity.Level;
+import com.example.course_catalog.i18n.Messages;
 import com.example.course_catalog.service.CourseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,10 +53,12 @@ public class CourseRestController {
     private static final Set<String> SORTABLE_FIELDS = Set.of("title", "price", "durationHours", "createdAt");
 
     private final CourseService courseService;
+    private final Messages messages;
 
     // Same service as the HTML CourseController: no business logic is duplicated
-    public CourseRestController(CourseService courseService) {
+    public CourseRestController(CourseService courseService, Messages messages) {
         this.courseService = courseService;
+        this.messages = messages;
     }
 
     // GET /api/courses?search=java&level=BEGINNER&page=0&size=5&sort=price,desc
@@ -107,16 +111,16 @@ public class CourseRestController {
         return CourseResponse.from(courseService.update(id, form, null));
     }
 
-    // DELETE /api/courses/3 -> 204 No Content
+    // DELETE /api/courses/3 -> 200 + translated confirmation message
     @Operation(summary = "Delete a course", security = @SecurityRequirement(name = OpenApiConfig.BASIC_AUTH))
-    @ApiResponse(responseCode = "204", description = "Course deleted")
+    @ApiResponse(responseCode = "200", description = "Course deleted")
     @ApiResponse(responseCode = "401", description = "Not logged in", content = @Content)
     @ApiResponse(responseCode = "404", description = "Course not found",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public MessageResponse delete(@PathVariable Long id) {
         courseService.delete(id);
-        return ResponseEntity.noContent().build();
+        return new MessageResponse(messages.get("status.course.deleted", id));
     }
 
     // POST /api/courses/3/students/7 -> enroll student 7 in course 3
@@ -135,16 +139,16 @@ public class CourseRestController {
 
     // DELETE /api/courses/3/students/7 -> remove student 7 from course 3
     @Operation(summary = "Remove a student from a course", security = @SecurityRequirement(name = OpenApiConfig.BASIC_AUTH))
-    @ApiResponse(responseCode = "204", description = "Student removed")
+    @ApiResponse(responseCode = "200", description = "Student removed")
     @ApiResponse(responseCode = "401", description = "Not logged in", content = @Content)
     @ApiResponse(responseCode = "404", description = "Course or student not found",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "409", description = "Student is not enrolled",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @DeleteMapping("/{id}/students/{studentId}")
-    public ResponseEntity<Void> unenroll(@PathVariable Long id, @PathVariable Long studentId) {
+    public MessageResponse unenroll(@PathVariable Long id, @PathVariable Long studentId) {
         courseService.unenroll(id, studentId);
-        return ResponseEntity.noContent().build();
+        return new MessageResponse(messages.get("status.enrollment.removed", studentId, id));
     }
 
     private Pageable onlyAllowedSorting(Pageable pageable) {

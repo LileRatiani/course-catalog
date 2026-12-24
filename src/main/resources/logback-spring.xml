@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Logging configuration (Spring Boot's built-in Logback).
+    "-spring" in the file name lets us use <springProfile> and <springProperty>.
+
+    Files (folder = logging.file.path from application.properties, default "logs"):
+      course-catalog.log        everything the active profile allows
+      course-catalog-error.log  ERROR only (unexpected exceptions, 5xx responses)
+      archive/                  rolled files: one per day or per 10 MB, gzipped
+
+    Profiles:
+      dev  (default)  DEBUG for our code + SQL statements, console + both files
+      prod            INFO for our code, WARN for libraries, console + both files
+
+    Safety: %replace(...) turns line breaks inside a message into spaces, so user input
+    (e.g. a username) can never fake extra log lines. Passwords and Authorization headers
+    are never passed to the logger anywhere in the code.
+-->
+<configuration>
+
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="course-catalog"/>
+    <!-- LOG_PATH is set by Spring Boot from logging.file.path -->
+    <property name="LOG_DIR" value="${LOG_PATH:-logs}"/>
+
+    <!-- [user] comes from the MDC that RequestLoggingFilter fills; "-" outside API requests -->
+    <property name="CONSOLE_PATTERN"
+              value="%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr([%15.15t]){faint} %clr([%X{user:--}]){magenta} %clr(%-40.40logger{39}){cyan} : %replace(%msg){'[\r\n]+', ' '}%n%wEx"/>
+    <property name="FILE_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [user=%X{user:--}] %logger{40} - %replace(%msg){'[\r\n]+', ' '}%n%ex"/>
+
+    <!-- ===================== Appenders ===================== -->
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${APP_NAME}.log</file>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <!-- New file every day OR when it reaches 10 MB; keep 30 days, max 1 GB in total -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/archive/${APP_NAME}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${APP_NAME}-error.log</file>
+        <!-- Only ERROR events reach this file -->
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>ERROR</level>
+        </filter>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <!-- Errors are kept longer: 90 days, max 500 MB -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/archive/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>90</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <!-- ===================== dev (and any profile other than prod) ===================== -->
+    <springProfile name="!prod">
+        <logger name="com.example.course_catalog" level="DEBUG"/>
+        <logger name="SECURITY" level="DEBUG"/>
+        <logger name="REQUEST" level="INFO"/>
+        <!-- SQL statements (replaces spring.jpa.show-sql); parameter values are not logged -->
+        <logger name="org.hibernate.SQL" level="DEBUG"/>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- ===================== prod ===================== -->
+    <springProfile name="prod">
+        <logger name="com.example.course_catalog" level="INFO"/>
+        <logger name="SECURITY" level="INFO"/>
+        <logger name="REQUEST" level="INFO"/>
+
+        <root level="WARN">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+</configuration>

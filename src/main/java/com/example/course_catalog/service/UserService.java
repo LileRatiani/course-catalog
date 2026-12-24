@@ -5,12 +5,16 @@ import com.example.course_catalog.entity.AppUser;
 import com.example.course_catalog.exception.BusinessRuleException;
 import com.example.course_catalog.exception.NotFoundException;
 import com.example.course_catalog.repository.AppUserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final AppUserRepository appUserRepository;
     private final PasswordEncoder passwordEncoder;
@@ -23,7 +27,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public AppUser findByUsername(String username) {
         return appUserRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("User " + username + " was not found"));
+                .orElseThrow(() -> new NotFoundException("error.user.notFound", username));
     }
 
     @Transactional(readOnly = true)
@@ -41,9 +45,11 @@ public class UserService {
     public AppUser create(String username, String rawPassword, String role) {
         String normalized = username.trim().toLowerCase();
         if (appUserRepository.existsByUsername(normalized)) {
-            throw new BusinessRuleException("username", "This username is already taken");
+            throw BusinessRuleException.onField("username", "error.user.usernameTaken");
         }
-        // Only the BCrypt hash is stored in the database
-        return appUserRepository.save(new AppUser(normalized, passwordEncoder.encode(rawPassword), role));
+        // Only the BCrypt hash is stored in the database (and the password is never logged)
+        AppUser saved = appUserRepository.save(new AppUser(normalized, passwordEncoder.encode(rawPassword), role));
+        log.info("User account created: id={}, username='{}', role={}", saved.getId(), saved.getUsername(), role);
+        return saved;
     }
 }

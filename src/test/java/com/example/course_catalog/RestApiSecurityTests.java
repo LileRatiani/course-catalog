@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -82,7 +83,7 @@ class RestApiSecurityTests {
 
     @Test
     void missingIdReturnsJson404() throws Exception {
-        mockMvc.perform(get("/api/courses/999999"))
+        mockMvc.perform(get("/api/courses/999999").header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
@@ -93,9 +94,10 @@ class RestApiSecurityTests {
     @Test
     void invalidBodyReturnsJson400WithFieldErrors() throws Exception {
         mockMvc.perform(post("/api/courses").with(httpBasic("admin", "admin123"))
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\", \"price\": -5}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.message").value("Validation failed: please check the listed fields"))
                 .andExpect(jsonPath("$.fieldErrors.title").exists())
                 .andExpect(jsonPath("$.fieldErrors.price").exists())
                 .andExpect(jsonPath("$.fieldErrors.instructorId").exists());

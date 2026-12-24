@@ -7,6 +7,8 @@ import com.example.course_catalog.exception.BusinessRuleException;
 import com.example.course_catalog.exception.NotFoundException;
 import com.example.course_catalog.repository.CourseRepository;
 import com.example.course_catalog.repository.StudentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +17,8 @@ import java.util.List;
 
 @Service
 public class StudentService {
+
+    private static final Logger log = LoggerFactory.getLogger(StudentService.class);
 
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
@@ -35,7 +39,7 @@ public class StudentService {
     @Transactional(readOnly = true)
     public Student findById(Long id) {
         return studentRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Student with id " + id + " was not found"));
+                .orElseThrow(() -> new NotFoundException("error.student.notFound", id));
     }
 
     // Uses the custom JOIN @Query from CourseRepository
@@ -51,11 +55,13 @@ public class StudentService {
     public Student create(StudentForm form) {
         String email = normalizeEmail(form.getEmail());
         if (studentRepository.existsByEmail(email)) {
-            throw new BusinessRuleException("email", "This email is already used by another student");
+            throw BusinessRuleException.onField("email", "error.student.emailTaken");
         }
         Student student = new Student();
         copyFormToEntity(form, student);
-        return studentRepository.save(student);
+        Student saved = studentRepository.save(student);
+        log.info("Student created: id={}", saved.getId());
+        return saved;
     }
 
     @Transactional
@@ -63,9 +69,10 @@ public class StudentService {
         Student student = findById(id);
         String email = normalizeEmail(form.getEmail());
         if (studentRepository.existsByEmailAndIdNot(email, id)) {
-            throw new BusinessRuleException("email", "This email is already used by another student");
+            throw BusinessRuleException.onField("email", "error.student.emailTaken");
         }
         copyFormToEntity(form, student);
+        log.info("Student updated: id={}", id);
         return student; // dirty checking -> UPDATE at commit
     }
 
@@ -81,6 +88,7 @@ public class StudentService {
             course.removeStudent(student);
         }
         studentRepository.delete(student);
+        log.info("Student deleted: id={}", id);
     }
 
     // ---------- Helpers ----------
